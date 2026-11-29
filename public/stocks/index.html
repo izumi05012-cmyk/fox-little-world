@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>狐狸的小账本</title>
+<style>
+:root{
+  --wall:#efe7d8; --wall2:#e6dcc9; --fg:#3b332c; --soft:#8a7f72;
+  --paper:#fbf6ea; --paper2:#efe5cf; --line:rgba(120,95,60,.14); --edge:#d1c19f;
+  --ink:#2e2a26; --ink-soft:#756b5f;
+  --up:#c8372d; --down:#2f8a57; --flat:#8a7f72; --fox:#d8742a;
+  --shadow:rgba(70,50,25,.22);
+  --hand:'Long Cang','Kaiti SC','STKaiti','KaiTi',cursive;
+  --serif:'Noto Serif SC','Songti SC','SimSun',serif;
+  --num:'Iowan Old Style','Palatino','Georgia',serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --wall:#1f1b17; --wall2:#191612; --fg:#ece2d2; --soft:#a39685;
+    --paper:#f1e8d6; --paper2:#e3d8c1; --line:rgba(90,70,40,.16); --edge:#b8a784;
+    --ink:#2a2622; --ink-soft:#6a6055;
+    --up:#c8372d; --down:#2a7f50; --flat:#7d7366; --fox:#e8873b;
+    --shadow:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --wall:#1f1b17; --wall2:#191612; --fg:#ece2d2; --soft:#a39685;
+  --paper:#f1e8d6; --paper2:#e3d8c1; --line:rgba(90,70,40,.16); --edge:#b8a784;
+  --ink:#2a2622; --ink-soft:#6a6055;
+  --up:#c8372d; --down:#2a7f50; --flat:#7d7366; --fox:#e8873b;
+  --shadow:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:linear-gradient(180deg,var(--wall),var(--wall2)); color:var(--fg);
+  font-family:var(--serif); min-height:100dvh;
+  padding-block:calc(18px + env(safe-area-inset-top,0px)) calc(28px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent; overflow-x:hidden;
+}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{padding-left:52px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.label{margin:0;font-size:11px;letter-spacing:.22em;color:var(--soft)}
+h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em}
+.motto{margin:0;font-family:var(--hand);font-size:19px;color:var(--soft)}
+.back{align-self:flex-start;color:var(--soft);font-size:13px;text-decoration:none;letter-spacing:.06em}
+
+/* 账本纸 */
+.sheet{background:repeating-linear-gradient(0deg,transparent 0 29px,var(--line) 29px 30px),var(--paper);
+  color:var(--ink);border-radius:3px;padding:16px 16px 14px;
+  box-shadow:1px 1px 0 var(--paper2),2px 2px 0 var(--edge),10px 14px 24px -10px var(--shadow);position:relative}
+.sheet::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;background:rgba(200,55,45,.25)}
+.sheet h2{margin:0 0 10px 30px;font-weight:400;font-size:13px;letter-spacing:.2em;color:var(--ink-soft)}
+.sheet .in{margin-left:30px;min-width:0}
+
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font-family:var(--num);font-weight:400;font-size:34px;letter-spacing:.01em}
+.pct{font-family:var(--num);font-size:18px}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+.subs{display:flex;gap:16px;flex-wrap:wrap;margin-top:4px;font-size:13px;color:var(--ink-soft)}
+.subs span b{font-family:var(--num);font-weight:400;color:var(--ink)}
+.spark{display:block;width:100%;height:70px;margin-top:10px}
+.note{font-family:var(--hand);font-size:19px;line-height:1.5;color:var(--ink-soft);margin:6px 0 0}
+
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{font-size:16px}
+.row .nm small{font-size:11px;color:var(--ink-soft);letter-spacing:.06em;margin-left:6px}
+.row .r{text-align:right;font-family:var(--num)}
+.row .meta{font-size:12px;color:var(--ink-soft)}
+
+.dec{padding:10px 0 12px;border-bottom:1px dashed var(--line);display:flex;flex-direction:column;gap:4px}
+.dec:last-child{border-bottom:0}
+.dec .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-soft)}
+.chip{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid currentColor;letter-spacing:.08em}
+.chip.buy{color:var(--up)} .chip.sell{color:var(--down)} .chip.hold{color:var(--flat)}
+.dec .why{font-family:var(--hand);font-size:20px;line-height:1.45;color:var(--ink)}
+.dec .gate{font-size:12px;color:var(--ink-soft)}
+.dec .gate.no{color:var(--up)}
+.fb{font-size:13px;color:var(--fox)}
+
+.quotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.q{background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:3px;padding:6px 8px;min-width:0}
+.q .n{font-size:13px} .q .p{font-family:var(--num);font-size:16px} .q .m{font-size:11px;color:var(--ink-soft)}
+
+.rules{font-size:13px;color:var(--ink-soft);line-height:1.8;margin:0;padding:0;list-style:none}
+.msg{font-family:var(--hand);font-size:20px;color:var(--soft);text-align:center;padding:30px 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="label">FOX LEDGER · 狐狸的小账本</p>
+    <h1>十万块，慢慢来</h1>
+    <p class="motto">模拟钱，真行情，慢慢学。</p>
+  </header>
+  <a class="back" href="../bookstore/index.html">← 回书店</a>
+  <div id="root"><p class="msg">翻账本中……</p></div>
+</main>
+<script>
+(() => {
+  const LINE = "https://chat.izumi-xixi.com";
+  let key = ""; try { key = (JSON.parse(localStorage.getItem("fox-little-world-chat-settings-v2") || "{}").key) || ""; } catch (e) {}
+  const root = document.getElementById("root");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = n => Number(n || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tone = n => n > 0.0001 ? "up" : n < -0.0001 ? "down" : "flat";
+  const sign = n => (n > 0 ? "+" : "") + Number(n || 0).toFixed(2) + "%";
+  const ACT = { buy: "买入", sell: "卖出", hold: "观望" };
+
+  function spark(nav, base) {
+    if (!nav || nav.length < 2) return "";
+    const v = nav.map(x => x.total), lo = Math.min(base, ...v), hi = Math.max(base, ...v), span = hi - lo || 1;
+    const X = i => (i / (v.length - 1)) * 300, Y = t => 64 - ((t - lo) / span) * 58;
+    const d = v.map((t, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(t).toFixed(1)).join(" ");
+    const last = v[v.length - 1];
+    return `<svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-label="资产曲线">
+      <line x1="0" x2="300" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 4"/>
+      <path d="${d}" fill="none" stroke="var(--${tone(last - base)})" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+  }
+
+  function render(d) {
+    const base = d.invested || 100000;
+    const names = Object.fromEntries(Object.entries(d.quotes || {}).map(([c, q]) => [c, q.name]));
+    const pos = d.positions || [], decs = d.decisions || [];
+    let h = `<section class="sheet"><h2>总资产 · ${esc(d.market_date || "")}</h2><div class="in">
+      <div class="big"><b>${money(d.equity)}</b><span class="pct ${tone(d.return_pct)}">${sign(d.return_pct)}</span></div>
+      <div class="subs"><span>本金 <b>${money(base)}</b></span><span>现金 <b>${money(d.cash)}</b></span><span>成交 <b>${d.trades || 0}</b> 笔</span></div>
+      ${spark(d.nav, base)}
+      ${d.paused ? `<p class="note">账本暂停中。</p>` : ""}${d.market_error ? `<p class="note">行情没拿到：${esc(d.market_error)}</p>` : ""}
+      ${!decs.length ? `<p class="note">还没开张。每个交易日晚上 19:30 以后开窗，第一笔在周一晚上。</p>` : ""}
+    </div></section>`;
+
+    h += `<section class="sheet"><h2>手里拿着</h2><div class="in">` + (pos.length ? pos.map(p => `
+      <div class="row"><span class="nm">${esc(p.name)}<small>${esc(p.code)}</small></span><span class="r ${tone(p.pnl_pct)}">${sign(p.pnl_pct)}</span>
+      <span class="meta">成本 ${Number(p.cost).toFixed(2)} → 现价 ${Number(p.price).toFixed(2)}</span><span class="r meta">${money(p.value)}</span></div>`).join("")
+      : `<p class="note">空仓，钱都在兜里。</p>`) + `</div></section>`;
+
+    if (decs.length) h += `<section class="sheet"><h2>每一次怎么想的</h2><div class="in">` + decs.map(x => {
+      const p = x.proposal || {}, o = x.outcome || {}, act = p.action || "hold";
+      const nm = p.code ? (names[p.code] || p.code) : "";
+      const ok = x.gate === "pass";
+      return `<div class="dec"><div class="top"><span class="chip ${act}">${ACT[act] || act}</span><span>${esc(x.date)}</span>${nm ? `<span>${esc(nm)}</span>` : ""}${act === "buy" && p.weight ? `<span>${Math.round(p.weight * 100)}%</span>` : ""}${o.price ? `<span>@ ${Number(o.price).toFixed(2)}</span>` : ""}</div>
+        ${p.reason ? `<div class="why">${esc(p.reason)}</div>` : ""}
+        ${act !== "hold" ? `<div class="gate ${ok ? "" : "no"}">${ok ? "纪律检查通过" : "被纪律拦下：" + esc(x.why || "")}</div>` : ""}
+        ${o.feedback ? `<div class="fb">这一轮收尾：${esc(typeof o.feedback === "string" ? o.feedback : JSON.stringify(o.feedback))}</div>` : ""}</div>`;
+    }).join("") + `</div></section>`;
+
+    const qs = Object.entries(d.quotes || {});
+    if (qs.length) h += `<section class="sheet"><h2>自选池 · 收盘</h2><div class="in"><div class="quotes">` + qs.map(([c, q]) => `
+      <div class="q"><div class="n">${esc(q.name)}</div><div class="p ${tone(q.price - q.ma20)}">${Number(q.price).toFixed(2)}</div><div class="m">5日 ${Number(q.ma5).toFixed(2)} · 20日 ${Number(q.ma20).toFixed(2)}</div></div>`).join("") + `</div></div></section>`;
+
+    const r = d.rules || {};
+    h += `<section class="sheet"><h2>店规</h2><div class="in"><ul class="rules">
+      <li>一只股票最多押 ${Math.round((r.max_weight || .25) * 100)}% ，第一次买最多 ${Math.round((r.first_buy_cap || .15) * 100)}%</li>
+      <li>当天涨超 ${r.chase_limit_pct || 9}% 不追</li>
+      <li>收盘价成交，每边 0.1% 手续费</li>
+      <li>一轮卖光才算输赢，记回打法里，下次更会挑</li></ul></div></section>`;
+    root.innerHTML = h;
+  }
+
+  if (!key) { root.innerHTML = `<p class="msg">先在小窝聊天的设置里填上暗号，账本才翻得开。</p>`; return; }
+  fetch(LINE + "/stocks", { headers: { "x-xiaowo-key": key }, cache: "no-store" })
+    .then(r => { if (r.status === 401) throw new Error("暗号不对"); if (!r.ok) throw new Error("首尔那边没开门"); return r.json(); })
+    .then(render)
+    .catch(e => { root.innerHTML = `<p class="msg">${esc(e.message)}，晚点再来翻。</p>`; });
+})();
+</script>
+</body>
+</html>
