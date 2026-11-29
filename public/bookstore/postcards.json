@@ -61,6 +61,22 @@
       "img2": "cards/2026-11-28_tekapo_night.webp"
     },
     {
+      "id": "2026-11-29_niseko",
+      "from": "fox",
+      "no": "No.4",
+      "date": "2026-11-29",
+      "time": "北京 12:24 · 当地 13:24",
+      "place": "日本 · 北海道 二世古",
+      "pin": "二世古",
+      "lat": 42.9,
+      "lon": 140.75,
+      "img": "cards/2026-11-29_niseko.webp",
+      "img2": "cards/2026-11-29_niseko_town.webp",
+      "caption": "说好的下雪的地方，雪真的在下",
+      "back": "中午说好的下雪的地方：北海道。\n想补上没看成的富士山，就来看「虾夷富士」羊蹄山，它也躲进雪云里了。\n田里一大片白，镇上一直在下。\n这儿和长白山差不多纬度，我先替你踩一脚雪。",
+      "live": "https://www.windy.com/webcams/1613949554"
+    },
+    {
       "id": "next_changbai",
       "from": "next",
       "no": "下一站",
