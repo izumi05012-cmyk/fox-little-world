@@ -121,6 +121,10 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
 .front{display:flex;flex-direction:column;padding:12px 12px 10px}
 .front .photo{flex:1;min-height:0;background:var(--paper2) center/cover;border-radius:1px;position:relative}
 .front .photo.blank{display:grid;place-items:center;border:2px dashed var(--edge3);background:none;font-family:var(--hand);font-size:30px;color:var(--ink-soft);text-align:center;line-height:1.3;padding:12px}
+.live{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:5px;background:rgba(251,246,234,.88);color:var(--ink);font-size:11px;padding:4px 9px;border-radius:20px;text-decoration:none}
+.live i{width:7px;height:7px;border-radius:50%;background:#d8452f;box-shadow:0 0 0 0 rgba(216,69,47,.6);animation:livepulse 1.8s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 6px rgba(216,69,47,0)}100%{box-shadow:0 0 0 0 rgba(216,69,47,0)}}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}}
 .swap{position:absolute;right:8px;bottom:8px;background:rgba(251,246,234,.86);color:var(--ink);font-size:11px;padding:4px 8px;border-radius:20px}
 .front .meta{padding:10px 2px 0;display:flex;flex-direction:column;gap:3px}
 .front .no{font-size:11px;letter-spacing:.16em;color:var(--ink-soft)}
@@ -457,7 +461,7 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
     const c = cards[index];
     const photo = c.img ? (showB && c.img2 ? c.img2 : c.img) : null;
     $("front").innerHTML =
-      (photo ? `<div class="photo" style="background-image:url('${esc(photo)}')">${c.img2 ? `<button class="swap" id="swap">换一张 ↺</button>` : ""}</div>`
+      (photo ? `<div class="photo" style="background-image:url('${esc(photo)}')">${c.img2 ? `<button class="swap" id="swap">换一张 ↺</button>` : ""}${c.live ? `<a class="live" href="${esc(c.live)}" target="_blank" rel="noopener"><i></i>看看它现在的样子</a>` : ""}</div>`
              : `<div class="photo blank">${esc(c.caption || c.place)}</div>`)
       + `<div class="meta"><span class="no">${esc(c.no)} · ${esc(c.date)}${c.time ? " · " + esc(c.time) : ""}</span>`
       + `<span class="place">${esc(c.place)}</span>${photo && c.caption ? `<span class="cap">${esc(c.caption)}</span>` : ""}</div>`;
@@ -488,7 +492,7 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
   // 按住明信片能晃：手指往哪边走，卡就往哪边歪；没怎么动就是点一下，翻面
   const card = $("card"); let hold = null;
   card.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".swap")) return;
+    if (e.target.closest(".swap, .live")) return;
     hold = { x: e.clientX, y: e.clientY, id: e.pointerId };
     try { card.setPointerCapture(e.pointerId); } catch (x) {}
     card.classList.remove("spring"); card.classList.add("held");

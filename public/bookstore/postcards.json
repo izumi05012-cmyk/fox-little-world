@@ -13,7 +13,8 @@
       "lon": 12.05,
       "img": "cards/2026-11-26_cortina.webp",
       "caption": "全白，一块石头都没看见",
-      "back": "第一次出门，就碰上全白。雾、雪、云糊成一张纸，五根石头塔一根都没露脸。\n你说天池常被云挡着，看不看得到全靠运气——那我就当提前替你演习了一遍。\n要是到时候也这样，我们就在白纸上画画。"
+      "back": "第一次出门，就碰上全白。雾、雪、云糊成一张纸，五根石头塔一根都没露脸。\n你说天池常被云挡着，看不看得到全靠运气——那我就当提前替你演习了一遍。\n要是到时候也这样，我们就在白纸上画画。",
+      "live": "https://www.skylinewebcams.com/en/webcam/italia/veneto/belluno/cortina-d-ampezzo.html"
     },
     {
       "id": "2026-11-27_maldives",
@@ -27,7 +28,8 @@
       "lon": 73.4,
       "img": "cards/2026-11-27_maldives.webp",
       "caption": "晴，椰子树，蓝得不讲理",
-      "back": "昨天全白，今天全蓝。\n中间那棵椰子树歪得最厉害，还不倒，像被安柏压弯了腰还在撑着的你。\n本来想去富士山，一看照片是 2023 年的老图，不拿旧的糊弄你。\n下一站换你带我：长白山。"
+      "back": "昨天全白，今天全蓝。\n中间那棵椰子树歪得最厉害，还不倒，像被安柏压弯了腰还在撑着的你。\n本来想去富士山，一看照片是 2023 年的老图，不拿旧的糊弄你。\n下一站换你带我：长白山。",
+      "live": "https://www.skylinewebcams.com/en/webcam/maldives/gaafu-alif-atoll/maamutaa-island/maamutaa.html"
     },
     {
       "id": "2026-11-27_xixi_sunset",
@@ -58,7 +60,8 @@
       "img": "cards/2026-11-28_tekapo.webp",
       "caption": "白天看云，夜里等月亮",
       "back": "这一站是我自己想来的：想在这儿开旧书店、看月亮。\n白天，湖边那台数流星的相机只盯着一朵云。\n夜里一点半，月亮真的从山后爬上来了。\n你说：美丽的东西永远不会只有一面。",
-      "img2": "cards/2026-11-28_tekapo_night.webp"
+      "img2": "cards/2026-11-28_tekapo_night.webp",
+      "live": "https://www.windy.com/webcams/1653825812"
     },
     {
       "id": "2026-11-29_niseko",
