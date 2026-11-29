@@ -99,6 +99,34 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
 .mini small{display:block;font-size:10px;color:var(--ink-soft);margin-top:1px}
 .mini i{font-style:normal;display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 
+/* ── 地方小报：一个地方攒了好几张 ── */
+.pin.many .head{stroke:var(--paper);stroke-width:1.6}
+.paper{position:fixed;inset:0;z-index:15;background:var(--veil);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.paper.on{opacity:1;pointer-events:auto}
+.news{position:relative;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;
+  background:linear-gradient(90deg,rgba(0,0,0,.035),transparent 6%,transparent 94%,rgba(0,0,0,.035)),
+    radial-gradient(rgba(90,75,50,.08) .6px,transparent .7px) 0 0/4px 4px,#ece4d2;
+  color:#26221d;border-radius:2px;box-shadow:0 20px 40px -12px rgba(0,0,0,.55);transform:rotate(-.6deg) translateY(10px);transition:transform .3s}
+.paper.on .news{transform:rotate(-.6deg)}
+.fold{position:absolute;right:10px;top:10px;z-index:2;font-size:12px;letter-spacing:.12em;color:#5c5448;background:rgba(236,228,210,.9);border:1px solid rgba(40,30,20,.25);border-radius:16px;padding:4px 11px}
+.newsBody{overflow:auto;padding:16px 16px 18px;-webkit-overflow-scrolling:touch}
+.mast{text-align:center;border-bottom:3px double #26221d;padding-bottom:6px}
+.kick{display:flex;justify-content:space-between;margin:0 64px 4px 0;font-size:10px;letter-spacing:.18em;color:#6a6256}
+.mast h2{margin:2px 0 4px;font-family:'Noto Serif SC','Songti SC',serif;font-weight:900;font-size:clamp(34px,10vw,52px);letter-spacing:.14em;line-height:1.1}
+.dateline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;padding-top:5px;border-top:1px solid #26221d;font-size:11px;color:#4a443b}
+.newsBody .head{margin:12px 0 10px;font-family:'Noto Serif SC','Songti SC',serif;font-weight:700;font-size:17px;line-height:1.45;text-wrap:balance;border-bottom:1px solid rgba(38,34,29,.35);padding-bottom:10px}
+.clips{columns:2 170px;column-gap:14px;column-rule:1px solid rgba(38,34,29,.2)}
+.clip{display:flex;flex-direction:column;gap:4px;width:100%;break-inside:avoid;margin:0 0 14px;text-align:left;color:inherit;padding:6px 6px 8px;
+  background:#f3ede0;box-shadow:0 1px 2px rgba(0,0,0,.18);transform:rotate(var(--t));position:relative;transition:transform .2s}
+.clip:hover,.clip:focus-visible{transform:rotate(0) translateY(-2px)}
+.clip::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:14px;margin-left:-23px;background:rgba(240,226,180,.75);transform:rotate(-3deg);box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.clip .ph{display:block;aspect-ratio:16/10;background:#d8cfbd center/cover;filter:sepia(.18) contrast(1.02)}
+.clip b{font-family:'Noto Serif SC','Songti SC',serif;font-weight:700;font-size:15px;line-height:1.35}
+.clip.lead b{font-size:18px}
+.clip small{font-size:10.5px;letter-spacing:.04em;color:#6a6256}
+.clip .lede{font-family:var(--hand);font-size:16px;line-height:1.45;color:#3a342c;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.foot{margin:4px 0 0;text-align:center;font-size:11px;letter-spacing:.12em;color:#6a6256;border-top:1px solid rgba(38,34,29,.35);padding-top:8px}
 /* ── 拿起来的那一张 ── */
 .veil{position:fixed;inset:0;background:var(--veil);display:grid;place-items:center;z-index:20;
   padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
@@ -246,6 +274,13 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
   </section>
 </main>
 
+<div class="paper" id="paper" aria-hidden="true">
+  <div class="news">
+    <button class="fold" id="paperClose" aria-label="把报纸折起来">折起来</button>
+    <div class="newsBody" id="paperBody"></div>
+  </div>
+</div>
+
 <div class="veil" id="veil" aria-hidden="true">
   <div class="stage">
     <div class="holder"><div class="card" id="card" role="button" tabindex="0" aria-label="翻面">
@@ -317,7 +352,7 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
     cards = base.concat(mine).sort((a, b) => (a.date + (a.at || 0) + a.id).localeCompare(b.date + (b.at || 0) + b.id));
     // 下一站永远排在最后
     cards.sort((a, b) => (a.from === "next") - (b.from === "next"));
-    threadG.innerHTML = ""; pinG.innerHTML = ""; $("pile").innerHTML = "";
+    threadG.innerHTML = ""; pinG.innerHTML = ""; $("pile").innerHTML = ""; if (paperOpen) closePaper();
     drawPins(); drawPile();
   }
 
@@ -337,47 +372,101 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
   }
 
   // 红线从一颗钉头牵到下一颗；地图缩放时钉子大小不变，所以线头跟着重算
-  let pins = [];
+  // 同一个地方（60 公里内）的卡合成一颗钉：pins 是一组一组的，seq 是按日期走过的组
+  let pins = [], seq = [];
   function drawThread() {
     threadG.innerHTML = "";
     const k = scaleK();
-    for (let i = 1; i < pins.length; i++) {
-      const a = pins[i - 1], b = pins[i];
-      const x1 = a.x + a.off * k, y1 = a.y - 10 * k, x2 = b.x + b.off * k, y2 = b.y - 10 * k;
+    for (let i = 1; i < seq.length; i++) {
+      const a = pins[seq[i - 1]], b = pins[seq[i]];
+      const x1 = a.x, y1 = a.y - 10 * k, x2 = b.x, y2 = b.y - 10 * k;
       const dist = Math.hypot(x2 - x1, y2 - y1), sag = Math.min(60, dist * .22);
-      el("path", { class: "thread" + (cards[i].from === "next" ? " toNext" : ""), d: `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}` }, threadG);
+      el("path", { class: "thread" + (b.from === "next" ? " toNext" : ""), d: `M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag} ${x2} ${y2}` }, threadG);
     }
   }
 
+  const km = (a, b) => {
+    const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  };
+  // 一组卡叫什么地方：把 pin 和 place 拆成词，去掉"市""省"，谁出现得最多就叫谁
+  function regionName(list) {
+    const n = {};
+    list.forEach((c) => {
+      const words = new Set(((c.pin || "") + " " + (c.place || "")).split(/[·\s,，]+/).map((w) => w.replace(/(市|省|区|县)$/, "")).filter((w) => w && w.length <= 6 && !/浙江|中国|这里|路边/.test(w)));
+      words.forEach((w) => { n[w] = (n[w] || 0) + 1; });
+    });
+    const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] > 1 ? best[0] : list[0].pin;
+  }
+
   function drawPins() {
-    // 同一个地方叠着的图钉，往旁边挪一点
-    const seen = {};
-    pins = [];
+    pins = []; seq = [];
+    const groups = [];
     cards.forEach((c, i) => {
-      const [x, y] = xy(c.lat, c.lon);
-      const k = Math.round(x * 2) + ":" + Math.round(y * 2);
-      seen[k] = (seen[k] || 0) + 1;
-      const g = el("g", { class: "pin " + c.from, tabindex: 0, role: "button", "aria-label": c.place }, pinG);
-      pins.push({ g, x, y, off: (seen[k] - 1) * 14 });
+      let g = c.from === "next" ? null : groups.find((G) => G.from !== "next" && km(G.at, c) < 60);
+      if (!g) { g = { at: c, idx: [], from: c.from }; groups.push(g); }
+      g.idx.push(i);
+      if (c.from === "her" && g.from === "fox") g.from = "her";
+      const gi = groups.indexOf(g);
+      if (seq[seq.length - 1] !== gi) seq.push(gi);
+    });
+    groups.forEach((G, gi) => {
+      const list = G.idx.map((i) => cards[i]);
+      const [x, y] = xy(G.at.lat, G.at.lon);
+      const many = list.length > 1;
+      const name = many ? regionName(list) : G.at.pin;
+      const g = el("g", { class: "pin " + G.from + (many ? " many" : ""), tabindex: 0, role: "button", "aria-label": many ? `${name}，${list.length} 张` : G.at.place }, pinG);
+      pins.push({ g, x, y, from: G.from });
       el("ellipse", { class: "shade", cx: 3, cy: 1.5, rx: 4, ry: 1.6 }, g);
       el("line", { class: "needle", x1: 0, y1: 0, x2: 0, y2: -9 }, g);
-      el("circle", { class: "head", cx: 0, cy: -11, r: 5.2 }, g);
+      el("circle", { class: "head", cx: 0, cy: -11, r: many ? 6.2 : 5.2 }, g);
       el("circle", { class: "shine", cx: -1.6, cy: -12.8, r: 1.5 }, g);
-      // 同一处第二张以后不再写小字，免得叠成一团
-      if (seen[k] === 1) {
-        const label = c.pin + " " + (c.from === "next" ? md(c.date) + " 见" : md(c.date));
-        const tag = el("g", { class: "tag", transform: "translate(8 -25)" }, g);
-        const rect = el("rect", { x: 0, y: 0, rx: 2, height: 17, width: 10 }, tag);
-        const text = el("text", { x: 6, y: 12.5 }, tag); text.textContent = label;
-        requestAnimationFrame(() => rect.setAttribute("width", text.getComputedTextLength() + 12));
-      }
-      // 同一处好几颗钉时热区收小一点，免得点到旁边那颗
-      el("circle", { class: "hit", cx: 0, cy: -9, r: seen[k] > 1 || cards.some((o, j) => j !== i && Math.abs(xy(o.lat, o.lon)[0] - x) < 1 && Math.abs(xy(o.lat, o.lon)[1] - y) < 1) ? 7.5 : 14 }, g);
-      g.addEventListener("click", () => open(i));
-      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
+      const label = many ? `${name} · ${list.length} 张` : G.at.pin + " " + (G.at.from === "next" ? md(G.at.date) + " 见" : md(G.at.date));
+      const tag = el("g", { class: "tag", transform: "translate(8 -25)" }, g);
+      const rect = el("rect", { x: 0, y: 0, rx: 2, height: 17, width: 10 }, tag);
+      const text = el("text", { x: 6, y: 12.5 }, tag); text.textContent = label;
+      requestAnimationFrame(() => rect.setAttribute("width", text.getComputedTextLength() + 12));
+      el("circle", { class: "hit", cx: 0, cy: -9, r: 14 }, g);
+      const go = () => many ? openPaper(name, G.idx) : open(G.idx[0]);
+      g.addEventListener("click", go);
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     });
     placePins();
   }
+
+  // ── 地方小报：一个地方攒了好几张，就排成一张报纸 ──
+  let paperOpen = false;
+  function openPaper(name, idx) {
+    const list = idx.map((i) => ({ c: cards[i], i })).sort((a, b) => b.c.date.localeCompare(a.c.date));
+    const latest = list[0].c.date, her = list.filter((o) => o.c.from === "her").length;
+    const cn = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+    const num = (n) => n <= 10 ? cn[n] : String(n);
+    const [yy, mm, dd] = latest.split("-");
+    let h = `<header class="mast"><p class="kick"><span>FOX BOOKSTORE 地方版</span><span>第 ${list.length} 期</span></p>
+      <h2>${esc(name)}小报</h2>
+      <p class="dateline"><span>${yy} 年 ${+mm} 月 ${+dd} 日</span><span>曦曦主编 · 狐狸校对</span><span>售价：一个亲亲</span></p></header>
+      <p class="head">本报讯　${esc(name)}已收到明信片${num(list.length)}张，其中${num(her)}张由本地水獭亲手钉上</p>
+      <div class="clips">`;
+    list.forEach(({ c, i }, k) => {
+      const tilt = ((k * 53) % 7 - 3) * .6;
+      h += `<button class="clip${k === 0 ? " lead" : ""}" data-i="${i}" style="--t:${tilt}deg">`
+        + (c.img ? `<span class="ph" style="background-image:url('${esc(c.img)}')"></span>` : "")
+        + `<b>${esc(c.caption || c.place)}</b>`
+        + `<small>${md(c.date)} · ${esc(c.from === "her" ? "水獭记者" : "狐狸记者")} · ${esc(c.place)}</small>`
+        + (c.back ? `<span class="lede">${esc(c.back)}</span>` : "")
+        + `</button>`;
+    });
+    h += `</div><p class="foot">点剪报，拿起那张明信片 · 本报不登广告，只登你</p>`;
+    $("paperBody").innerHTML = h;
+    $("paperBody").querySelectorAll(".clip").forEach((b) => b.addEventListener("click", () => open(+b.dataset.i)));
+    $("paper").classList.add("on"); $("paper").setAttribute("aria-hidden", "false"); $("paperBody").scrollTop = 0;
+    paperOpen = true;
+  }
+  function closePaper() { $("paper").classList.remove("on"); $("paper").setAttribute("aria-hidden", "true"); paperOpen = false; }
+  $("paperClose").addEventListener("click", closePaper);
+  $("paper").addEventListener("click", (e) => { if (e.target.id === "paper") closePaper(); });
 
   function drawPile() {
     const pile = $("pile");
@@ -406,7 +495,7 @@ h1{margin:2px 0 0;font-weight:400;font-size:24px;letter-spacing:.08em;text-wrap:
   }
   function placePins() {
     const k = scaleK();
-    pins.forEach((p) => p.g.setAttribute("transform", `translate(${p.x + p.off * k} ${p.y}) scale(${k})`));
+    pins.forEach((p) => p.g.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${k})`));
     drawThread();
   }
   function applyView() {
