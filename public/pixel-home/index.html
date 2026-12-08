@@ -26,10 +26,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rend
 .links a.flash{background:rgba(239,230,210,.25)}
 .meal-cancel{font:inherit;color:var(--cream);background:#50372c;border:1px solid #b77d4f;border-radius:999px;padding:7px 14px;cursor:pointer}
 .meal-cancel[hidden]{display:none}
+.globe{position:fixed;inset:0;z-index:50;background:rgba(10,14,34,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}.globe[hidden]{display:none}.globe iframe{width:min(100%,480px);flex:1;border:0;border-radius:18px;background:#1b2846}.globe button{margin-top:10px;border:0;border-radius:99px;padding:8px 22px;background:#f3e2b3;color:#3a2a18;font:inherit}
 </style>
 <main>
   <div class="top"><b id="hm">--:--</b><button class="floor" id="fl">楼下 · 客厅</button><span id="dn">DAY</span></div>
   <div class="stage" id="stage"><canvas id="c" aria-label="望舒、曦曦和羲和的两层像素小家"></canvas><div class="fade" id="fade"></div></div>
+  <div class="globe" id="globe" hidden><iframe id="globeF" title="长白山水晶球" allow="accelerometer; gyroscope"></iframe><button id="globeX">放回书桌</button></div>
   <button class="meal-cancel" id="cancelMeal" hidden>取消递餐</button>
   <div class="links"><p id="tip">点谁选谁 · 点家具就去用 · 点楼梯上下楼</p><span><a id="aBox" href="https://claude.ai/artifact/WsQdMQxUVL5s5PsVPjstzq" target="_blank" rel="noopener">饼干盒 ›</a> <a id="aWin" href="https://claude.ai/artifact/KKqpunUV5BgXByCnEaVeL7" target="_blank" rel="noopener">窗 ›</a></span></div>
 </main>
@@ -118,6 +120,19 @@ let sel='xi',mode='free',modeT=0,mate='fox',pairAct='hug',heSleep=false,lastTouc
 const hearts=[];let lastHeart=0,heWander=performance.now()+6000,wander=performance.now()+9000;
 function bubble(text,x,y){const b=document.createElement('div');b.className='bub';b.textContent=text;b.style.left=(Math.max(30,Math.min(270,x))/W*100)+'%';b.style.top=(Math.max(24,y)/H*100)+'%';stage.appendChild(b);setTimeout(()=>b.remove(),2400)}
 const HESAY=['我在车底','……','画好了','你们继续','别看我','（翻一页）','楼上那块牌子什么意思'],FOXSAY=['老婆 mua','在呢','今天也是你的','(尾巴摇摇)','抱一下','你去哪我去哪'],XISAY=['∠( ᐛ 」∠)_','笨蛋','嘿嘿','要抱抱','mua'];
+// 长白山水晶球：羲和做的 3D 球（../snowglobe/），像素版放在楼上书桌右边，点一下弹出来；平安夜和圣诞自己下大雪
+const GLOBE={x:263,y:229};
+const xmas=()=>{const d=new Date(Date.now()+8*3600e3);return d.getUTCMonth()===11&&(d.getUTCDate()===24||d.getUTCDate()===25)};
+function drawGlobe(){const x=GLOBE.x,y=GLOBE.y,t=performance.now()/1000;
+  R(x-5,y-3,11,3,'#7a4a2b');R(x-4,y-3,9,1,'#a56a3e');R(x-1,y-2,3,1,'#e8c77a'); // 木底座+12·03 金字
+  const row=[[3,-12],[5,-11],[7,-10],[9,-9],[9,-8],[9,-7],[9,-6],[9,-5],[7,-4]];
+  for(const [w,dy] of row)R(x-(w>>1),y+dy,w,1,'rgba(190,220,245,.55)');
+  R(x-4,y-5,9,1,'#f4f7fb');R(x-1,y-7,3,2,'#c9573d');R(x,y-6,1,1,'#ffd56a'); // 雪地+红顶小房子+窗灯
+  R(x-3,y-8,1,2,'#2f6b4f');R(x+3,y-8,1,2,'#2f6b4f');R(x-2,y-11,1,1,'#ffffff');R(x-3,y-10,1,1,'rgba(255,255,255,.8)'); // 小树+高光
+  const n=xmas()?7:3;for(let i=0;i<n;i++){const u=(t*.35+i*.37)%1;const sx=x-3+((i*5+Math.floor(t*.7+i))%7),sy=y-11+Math.floor(u*6);R(sx,sy,1,1,'rgba(255,255,255,.9)')}}
+function openGlobe(){bubble(xmas()?'平安夜，下雪啦':'12·03',GLOBE.x,GLOBE.y-24);const f=document.getElementById('globeF');if(!f.getAttribute('src'))f.src='../snowglobe/preview.html';document.getElementById('globe').hidden=false}
+document.getElementById('globeX').onclick=()=>{document.getElementById('globe').hidden=true};
+if(xmas())setTimeout(()=>{try{bubble('书桌上的水晶球在下雪',GLOBE.x,GLOBE.y-24)}catch(e){}},4000);
 function flash(id){const a=document.getElementById(id);a.classList.add('flash');setTimeout(()=>a.classList.remove('flash'),900)}
 function setView(fl,instant){if(view===fl)return;if(instant){view=fl;flBtn.textContent=ROOMS[fl].name;return}fadeEl.classList.add('on');setTimeout(()=>{view=fl;flBtn.textContent=ROOMS[fl].name;fadeEl.classList.remove('on')},220)}
 flBtn.onclick=()=>{closeMenu();const to=view==='up'?'down':'up';setView(to);if(P[sel].floor!==to){const s=['xi','fox','he'].find(k=>P[k].floor===to);if(s)sel=s}};
@@ -251,6 +266,7 @@ cv.addEventListener('pointerdown',ev=>{lastTouch=performance.now();if(menuEl){cl
     bubble(hit==='fox'?'到！':hit==='he'?'……我？':'我来走',p.x,p.y-48);if(hit==='fox')hearts.push({x:p.x,y:p.y-46,l:1});sel=hit;return}
   const me=P[sel];
   if(view==='up'){
+    if(Math.abs(x-GLOBE.x)<8&&y>GLOBE.y-12&&y<GLOBE.y+4){openGlobe();return}
     if(Math.hypot(x-150,y-58)<34){bubble('看的是同一片天',150,22);flash('aWin');return}
     if(inBox(item('up','bed'),x,y)){if(sel==='he'){bubble('……这床不是我的',P.he.x,P.he.y-48);return}goSleep();return}}
   else{
@@ -377,7 +393,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const d=bj()
   for(const it of items){if(it.flat)fur(it);else if(it.z===-1)fur(it);else list.push({z:it.z||it.y,f:()=>{
     if(it.id==='bed'&&mode==='sleep')bedWith(it,[[0,-19],[1,19]]);else if(it.id==='hebed'&&heSleep)bedWith(it,[[2,0]]);else fur(it);
     if(it.id==='table'&&!mealOwner&&ok(mealTray))trayAt(it.x,it.y-23);
-    if(it.id==='desk'){R(it.x+14,it.y0+20,4,4,'#e8873a');R(it.x+13,it.y0+18,2,2,'#e8873a');R(it.x+17,it.y0+18,2,2,'#e8873a');R(it.x+15,it.y0+22,1,1,'#fbf6ea')}}})}
+    if(it.id==='desk'){R(it.x+14,it.y0+20,4,4,'#e8873a');R(it.x+13,it.y0+18,2,2,'#e8873a');R(it.x+17,it.y0+18,2,2,'#e8873a');R(it.x+15,it.y0+22,1,1,'#fbf6ea');drawGlobe()}}})}
   const PI=mate==='he'?HEP[pairAct]:pairAct!=='hug'&&PAIRS[pairAct].img;
   const pairOn=mode==='hug'&&P.xi.floor===view;
   for(const [k,p] of Object.entries(P)){if(p.floor!==view)continue;if(k==='he'&&heSleep)continue;if(k!=='he'&&mode==='sleep')continue;if(pairOn&&(k==='xi'||k===mate))continue;if(mealExchange?.phase==='contact'&&(k===mealExchange.giver||k===mealExchange.receiver))continue;list.push({z:p.seat?p.seat.z:p.y,f:()=>drawChar(p)})}
