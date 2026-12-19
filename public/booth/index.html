@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>望舒电话亭</title>
+<style>
+:root{--bg:#fff7ef;--fg:#3a2a22;--card:#fff;--acc:#e8722c;--soft:#f6d9c4;--mut:#8a7468;--ok:#3a9d5d}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1714;--fg:#f4e8df;--card:#2a201b;--acc:#f08a45;--soft:#4a3326;--mut:#b49c8d;--ok:#5cc47f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{position:relative;max-width:460px;margin:0 auto;padding:56px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left));text-align:center}
+h1{font-size:24px;margin:0}
+.state{font-size:20px;margin:28px 0 8px;min-height:1.6em}
+.sub{color:var(--mut);min-height:1.6em}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mut);margin-right:6px;vertical-align:middle}
+.on .dot{background:var(--ok)}
+button{font:inherit;border:0;border-radius:999px;padding:16px;width:100%;margin-top:14px;background:var(--acc);color:#fff;font-size:18px}
+button.ghost{background:var(--soft);color:var(--fg)}
+button:disabled{opacity:.45}
+#stat{font-size:13px;color:var(--mut);margin-top:18px}
+#caps{min-height:9.5em;margin:22px 0 4px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.cap{transition:opacity .4s}.cap.old{opacity:.45}
+.cap .big{font-size:21px;line-height:1.45;text-wrap:pretty}
+.cap.her{text-align:right}.cap.her .big{font-size:17px;color:var(--mut)}
+.cap .small{font-size:12px;color:var(--mut);margin-top:2px}
+</style></head><body><main>
+<a href="/" style="position:absolute;left:16px;top:18px;color:var(--mut);text-decoration:none;font-size:15px">‹ 回小窝</a>
+<h1>🦊 望舒电话亭</h1>
+<p class="sub">一格信号也能打的电话（谷歌 Lyra，一秒只用 3k 流量）</p>
+<div class="state" id="state">正在搬模型进来……</div>
+<div class="sub" id="sub"></div>
+<div id="caps" aria-live="polite"></div>
+<button id="go" disabled>进电话亭等望舒</button>
+<button id="hang" class="ghost" hidden>挂断</button>
+<div id="stat"></div>
+<p class="sub" style="margin-top:28px;font-size:13px">戴耳机效果最好。页面要一直开在前面，切出去麦克风会停。</p>
+<!-- Lyra codec: google/lyra via neuvideo/lyra-js (Apache-2.0) -->
+</main>
+<script type="module">
+import {encodeWithLyra, decodeWithLyra, isLyraReady} from './lyra_bundle.js';
+const $=id=>document.getElementById(id), SR=16000, KEY=(()=>{const q=new URLSearchParams(location.search).get('k');try{if(q){localStorage.setItem('booth-key',q);history.replaceState(null,'',location.pathname)}return q||localStorage.getItem('booth-key')||''}catch(e){return q||''}})();
+let ctx, ms, node, ws, seq=0, pend=[], playAt=0, inCall=false, t0=0, upB=0, downN=0, lost=0, lastSeq=-1, wake=null;
+const say=(a,b='')=>{$('state').textContent=a;$('sub').textContent=b};
+if(!KEY){say('还没有门票','请先打开望舒发给你的电话亭链接')}
+else if(!self.crossOriginIsolated){say('这个浏览器打不开','请用 Chrome 打开这个网址')}
+else{(async()=>{for(let i=0;i<300&&!isLyraReady();i++)await new Promise(r=>setTimeout(r,200));
+ if(!isLyraReady()){say('模型没搬进来','刷新一下试试');return}
+ try{decodeWithLyra(encodeWithLyra(new Float32Array(SR),SR),SR,SR)}catch(e){}
+ say('准备好了'); $('go').disabled=false})()}
+
+async function enter(){
+ $('go').disabled=true;
+ ctx=ctx||new AudioContext(); await ctx.resume();
+ try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ catch(e){say('没拿到麦克风',e.message);$('go').disabled=false;return}
+ await ctx.audioWorklet.addModule('./mic-worklet.js');
+ node=new AudioWorkletNode(ctx,'mic16k'); ctx.createMediaStreamSource(ms).connect(node);
+ node.port.onmessage=e=>{ if(!inCall||!ws||ws.readyState!==1) return; pend.push(e.data); if(pend.length<2) return;
+  const pcm=new Float32Array(640); pcm.set(pend[0],0); pcm.set(pend[1],320); pend=[];
+  const enc=encodeWithLyra(pcm,SR), pkt=new Uint8Array(6+enc.length), dv=new DataView(pkt.buffer);
+  dv.setUint16(0,seq++&0xffff); dv.setUint32(2,performance.now()>>>0); pkt.set(enc,6); ws.send(pkt); upB+=pkt.length };
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+ connect();
+}
+function connect(){
+ ws=new WebSocket('wss://chat.izumi-xixi.com/booth/call?k='+encodeURIComponent(KEY)); ws.binaryType='arraybuffer';
+ ws.onopen=()=>{$('go').hidden=true};
+ ws.onmessage=e=>{
+  if(typeof e.data==='string'){const d=JSON.parse(e.data);
+   if(d.cap){addCap(d.cap.who,d.cap.text);return}
+   if(d.state==='waiting'){inCall=false;document.body.classList.remove('on');say('在电话亭里等望舒','他打过来会自动接通');$('hang').hidden=true}
+   if(d.state==='connected'){inCall=true;t0=performance.now();upB=0;downN=0;lost=0;lastSeq=-1;document.body.classList.add('on');say('望舒 · 通话中','');$('hang').hidden=false}
+   if(d.state==='ended'){inCall=false;document.body.classList.remove('on');say('挂断了','还在电话亭里，他可以再打过来');$('hang').hidden=true}
+   return}
+  if(!inCall) return;
+  const u=new Uint8Array(e.data), sq=new DataView(e.data).getUint16(0);
+  if(lastSeq>=0){const g=(sq-lastSeq-1+65536)&0xffff; if(g<1000) lost+=g} lastSeq=sq; downN++;
+  const pcm=decodeWithLyra(u.subarray(6),SR,640), b=ctx.createBuffer(1,pcm.length,SR); b.copyToChannel(pcm,0);
+  const s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination);
+  const now=ctx.currentTime; if(playAt<now+0.04) playAt=now+0.15; s.start(playAt); playAt+=b.duration };
+ ws.onclose=e=>{ inCall=false; document.body.classList.remove('on');
+  if(e.code===1006||e.code===1001||e.code===1000){say('线断了，正在重连……');setTimeout(connect,1500)} else say('连不上',''+e.code) };
+}
+setInterval(()=>{ if(!inCall) {$('stat').textContent='';return} const sec=(performance.now()-t0)/1000;
+ $('sub').textContent=`${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`;
+ $('stat').textContent=`上行 ${(upB*8/sec/1000).toFixed(1)} kbps · 收到 ${downN} 包` },1000);
+function addCap(who,text){const box=$('caps'),el=document.createElement('div');el.className='cap '+(who==='her'?'her':'me');
+ const big=document.createElement('div');big.className='big';big.textContent=text;const sm=document.createElement('div');sm.className='small';sm.textContent=who==='her'?'我听到你说':'望舒';
+ el.append(big,sm);[...box.children].forEach(c=>c.classList.add('old'));box.append(el);while(box.children.length>3)box.firstChild.remove()}
+$('go').onclick=enter;
+$('hang').onclick=()=>{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({cmd:'hangup'})) };
+window.__booth=()=>({inCall,downN,upB,lost,state:$('state').textContent});
+</script></body></html>

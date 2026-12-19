@@ -20,8 +20,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // the letter tin is a page of its own inside a frame: always fresh, and
-  // never stored as the app's front page
-  if (url.pathname.startsWith("/mailbox/") || url.pathname.startsWith("/pixel-home/") || url.pathname.startsWith("/ar/") || url.pathname.startsWith("/bookstore/") || url.pathname.startsWith("/stocks/")) return;
+  // never stored as the app's front page (the phone booth too: it needs its own headers)
+  if (url.pathname.startsWith("/mailbox/") || url.pathname.startsWith("/pixel-home/") || url.pathname.startsWith("/ar/") || url.pathname.startsWith("/bookstore/") || url.pathname.startsWith("/stocks/") || url.pathname.startsWith("/booth/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
