@@ -130,7 +130,7 @@ export async function openLine(key, handlers, codec = "lyra") {
       if (typeof e.data === "string") {
         const d = JSON.parse(e.data);
         if (d.cap) { onCaption?.(d.cap.who, d.cap.text); return; }
-        if (d.state) { line.inCall = d.state === "connected"; onState?.(d.state); }
+        if (d.state) { line.inCall = d.state === "connected"; onState?.(d.state, d); }
         return;
       }
       if (!line.inCall) return;
