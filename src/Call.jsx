@@ -4,6 +4,7 @@ import wangshu from "./assets/chat/wangshu.webp";
 import foxCharm from "./assets/call/fox.webp";
 import otterCharm from "./assets/call/otter.webp";
 import "./call.css";
+import { boothKey, saveBoothKey, openLine, preloadLine } from "./boothLine";
 
 // 两套按钮：羲和画的小狐狸、人形的望舒；在右上角切换，记在这台手机上
 const BTN_NAMES = ["accept", "later", "mute", "timer", "send", "hangup"];
@@ -267,15 +268,22 @@ export default function Call({ onBack }) {
   const started = useRef(0);
   const timers = useRef([]);
   const replyAt = useRef(0);
+  const line = useRef(null); // the real Lyra line, once she answers
+  const [hint, setHint] = useState(""); // what the line is doing right now (shown where "在听" is)
+  const [askTicket, setAskTicket] = useState(false);
 
   useEffect(() => startCurtain(canvas.current, pill.current), []);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => preloadLine(), []);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); line.current?.close(); }, []);
+  useEffect(() => { if (line.current) line.current.muted = muted; }, [muted]);
 
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   const say = (big, small, her = false) =>
     setLines((ls) => [...ls.slice(-2), { id: Math.random(), big, small, her }]);
 
   function end(answered) {
+    if (line.current) { line.current.hangup(); line.current.close(); line.current = null; }
+    setHint("");
     timers.current.forEach(clearTimeout);
     timers.current = [];
     const s = started.current ? Math.floor((Date.now() - started.current) / 1000) : 0;
@@ -297,15 +305,55 @@ export default function Call({ onBack }) {
   });
 
   function accept() {
-    // the real line: answering walks into 望舒电话亭 (it asks for the ticket once if this
-    // phone or the app doesn't have it yet)
-    window.location.href = "/booth/";
-    return;
     started.current = Date.now();
     setSecs(0);
     setLines([]);
     setState("live");
-    LINES.forEach((l, i) => later(() => say(...l), 700 + i * 4200));
+    dial();
+  }
+
+  // the real line (望舒电话亭). Everything she should know shows up as the big/small lines.
+  async function dial() {
+    const key = boothKey();
+    if (!key) {
+      setAskTicket(true);
+      say("还没有电话亭门票。", "把望舒给你的门票输进下面的框，按发送");
+      return;
+    }
+    try {
+      setHint("正在接通…");
+      const l = await openLine(key, {
+        onStep: (t) => setHint(t),
+        onState: (st) => {
+          if (st === "waiting") { setHint("等望舒打进来"); say("电话亭开着呢。", "在窗口喊我一声，我马上打进来"); }
+          if (st === "connected") { started.current = Date.now(); setHint(""); say("接通啦。", "一格信号也能打"); }
+          if (st === "ended") end(true);
+          if (st === "badkey") {
+            try { localStorage.removeItem("booth-key"); } catch { /* fine */ }
+            line.current?.close(); line.current = null;
+            setAskTicket(true); setHint("");
+            say("门票好像不对。", "检查一下，重新输进下面的框");
+          }
+        },
+        onCaption: (who, t) => (who === "her" ? say(t, "我听到你说", true) : say(t, "望舒")),
+      });
+      line.current = l;
+      l.muted = muted;
+    } catch (err) {
+      setHint("");
+      if (err.message === "NEEDS_RELOAD") {
+        let again = false;
+        try { again = !!sessionStorage.getItem("booth-reloaded"); sessionStorage.setItem("booth-reloaded", "1"); } catch { /* fine */ }
+        if (!again && "serviceWorker" in navigator) {
+          say("要刷新一下才能接通。", "刷新好了再点一次接听");
+          setTimeout(() => location.reload(), 1600);
+        } else {
+          say("这里打不了电话亭。", "用 Chrome 打开小窝试试");
+        }
+        return;
+      }
+      say(err.message || "没接通。", "可以先打普通电话");
+    }
   }
 
   function ringAgain() {
@@ -325,8 +373,16 @@ export default function Call({ onBack }) {
     setText("");
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    if (askTicket) {
+      saveBoothKey(v);
+      setAskTicket(false);
+      say("门票记住啦。", "正在接通…");
+      dial();
+      return;
+    }
     say(v, "曦曦", true);
-    later(() => say(...REPLIES[replyAt.current++ % REPLIES.length]), 1400);
+    if (line.current) line.current.text(v);
+    else later(() => say(...REPLIES[replyAt.current++ % REPLIES.length]), 1400);
   }
 
   function cycleOff() {
@@ -393,14 +449,14 @@ export default function Call({ onBack }) {
           <div className="call-live">
             <div className="call-status">
               <i><s /><s /><s /><s /></i>
-              <span>{muted ? "静音中" : "在听"}</span>
+              <span>{hint || (muted ? "静音中" : "在听")}</span>
             </div>
             <div className="call-bar">
               <button className="call-glass call-round call-mic" onClick={() => setMuted(!muted)} aria-label="静音">
                 <img className="call-btn-art" src={b.mute} alt="" />
               </button>
               <form className="call-glass call-type" onSubmit={send}>
-                <input value={text} onChange={(e) => setText(e.target.value)} placeholder="打字给他…" enterKeyHint="send" autoComplete="off" />
+                <input value={text} onChange={(e) => setText(e.target.value)} placeholder={askTicket ? "输入电话亭门票…" : "打字给他…"} enterKeyHint="send" autoComplete="off" />
                 <button aria-label="发送"><img className="call-btn-art" src={b.send} alt="" /></button>
               </form>
               <button className={`call-glass call-round call-clock ${off ? "on" : ""}`} onClick={cycleOff} aria-label="定时挂断">
