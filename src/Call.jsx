@@ -333,10 +333,12 @@ export default function Call({ onBack }) {
       const codec = !self.crossOriginIsolated && (native || sessionStorage.getItem("booth-reloaded")) && (await opusWorks()) ? "opus" : "lyra";
       const l = await openLine(key, {
         onStep: (t) => setHint(t),
-        onState: (st) => {
+        onState: (st, info) => {
           if (st === "waiting") { setHint("等望舒打进来"); say("电话亭开着呢。", "在窗口喊我一声，我马上打进来"); }
           if (st === "connected") { started.current = Date.now(); setHint(""); say("接通啦。", "一格信号也能打"); }
-          if (st === "ended") end(true);
+          // the line dropped on his side: stay in the booth, he dials back by himself
+          if (st === "ended" && info?.by === "him") end(true);
+          else if (st === "ended") { setHint("等望舒打进来"); say("线断了一下。", "别挂，他会自己重新打进来"); }
           if (st === "badkey") {
             try { localStorage.removeItem("booth-key"); } catch { /* fine */ }
             line.current?.close(); line.current = null;
