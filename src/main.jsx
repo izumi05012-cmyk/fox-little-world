@@ -67,7 +67,8 @@ function Home({ onOpen, weather }) {
 const depth = { home: 0, "chat-list": 1, more: 1, chat: 2, call: 3, invite: 2, promise: 2, memories: 2, letters: 2, "pixel-home": 2, bookstore: 2 };
 
 function App() {
-  const [page, setPage] = useState("home");
+  // "#call" opens straight on the 来电 page (the app opens it this way in Chrome for 望舒电话亭)
+  const [page, setPage] = useState(() => (location.hash === "#call" ? "call" : "home"));
   // memories opens from the home wall or the sticker book; back goes there
   const [memoriesFrom, setMemoriesFrom] = useState("more");
   const weather = useScene();

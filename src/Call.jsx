@@ -341,6 +341,12 @@ export default function Call({ onBack }) {
       l.muted = muted;
     } catch (err) {
       setHint("");
+      if (err.message === "NEEDS_RELOAD" && window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.Browser) {
+        // the app's WebView can't run the Lyra codec; Chrome can, so open the 来电 page there
+        say("用 Chrome 接这通电话。", "马上打开，接听后在那边说话");
+        window.Capacitor.Plugins.Browser.open({ url: `${location.origin}/#call` });
+        return;
+      }
       if (err.message === "NEEDS_RELOAD") {
         let again = false;
         try { again = !!sessionStorage.getItem("booth-reloaded"); sessionStorage.setItem("booth-reloaded", "1"); } catch { /* fine */ }
