@@ -81,8 +81,8 @@ export async function openLine(key, handlers, codec = "lyra") {
   let seq = 0, pend = [], playAt = 0, wake = null;
   try { wake = await navigator.wakeLock?.request("screen"); } catch { /* fine */ }
 
-  function play(pcm) {
-    const b = ctx.createBuffer(1, pcm.length, SR); b.copyToChannel(pcm, 0);
+  function play(pcm, rate = SR) {
+    const b = ctx.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0);
     const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
     const now = ctx.currentTime;
     if (playAt < now + 0.04) playAt = now + 0.15;
@@ -101,7 +101,7 @@ export async function openLine(key, handlers, codec = "lyra") {
   if (codec === "opus") {
     oEnc = new AudioEncoder({ output: (c) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); sendPkt(b); }, error: () => {} });
     oEnc.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 1, bitrate: 8000, opus: { frameDuration: 40000, useinbandfec: true, packetlossperc: 15 } });
-    oDec = new AudioDecoder({ output: (a) => { const f = new Float32Array(a.numberOfFrames); a.copyTo(f, { planeIndex: 0, format: "f32-planar" }); a.close(); play(f); }, error: () => {} });
+    oDec = new AudioDecoder({ output: (a) => { const f = new Float32Array(a.numberOfFrames); a.copyTo(f, { planeIndex: 0, format: "f32-planar" }); const rate = a.sampleRate; a.close(); play(f, rate); }, error: () => {} });
     oDec.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 1 });
   }
 
