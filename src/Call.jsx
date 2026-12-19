@@ -269,17 +269,23 @@ export default function Call({ onBack }) {
   const timers = useRef([]);
   const replyAt = useRef(0);
   const line = useRef(null); // the real Lyra line, once she answers
+  const linesBox = useRef(null);
   const [hint, setHint] = useState(""); // what the line is doing right now (shown where "在听" is)
   const [askTicket, setAskTicket] = useState(false);
 
   useEffect(() => startCurtain(canvas.current, pill.current), []);
   useEffect(() => preloadLine(), []);
+  // keep the newest words in view, unless she has scrolled up to read back
+  useEffect(() => {
+    const el = linesBox.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
+  }, [lines]);
   useEffect(() => () => { timers.current.forEach(clearTimeout); line.current?.close(); }, []);
   useEffect(() => { if (line.current) line.current.muted = muted; }, [muted]);
 
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   const say = (big, small, her = false) =>
-    setLines((ls) => [...ls.slice(-2), { id: Math.random(), big, small, her }]);
+    setLines((ls) => [...ls.slice(-199), { id: Math.random(), big, small, her }]);
 
   function end(answered) {
     if (line.current) { line.current.hangup(); line.current.close(); line.current = null; }
@@ -430,7 +436,7 @@ export default function Call({ onBack }) {
         )}
 
         {state !== "ringing" && (
-          <div className="call-lines">
+          <div className="call-lines" ref={linesBox}>
             {lines.map((l, i) => (
               <div key={l.id} className={`call-line ${l.her ? "her" : ""} ${i < lines.length - 1 ? "old" : ""}`}>
                 <div className="big">{l.big}</div>

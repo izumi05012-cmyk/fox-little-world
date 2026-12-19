@@ -101,22 +101,26 @@
 
 /* what we say runs on like subtitles; hers in pink, right under mine */
 .call-lines {
-  margin-bottom: 24px;
-  max-height: 36vh;
-  overflow: hidden;
+  margin-bottom: 20px;
+  max-height: 38vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 16px;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%);
-  mask-image: linear-gradient(180deg, transparent, #000 22%);
+  gap: 12px;
+  padding-top: 28px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%);
+  mask-image: linear-gradient(180deg, transparent, #000 14%);
 }
+.call-lines::-webkit-scrollbar { display: none; }
+.call-lines > :first-child { margin-top: auto; }
 .call-line { animation: call-in .5s ease both; transition: opacity .6s; }
-.call-line .big { font-style: italic; font-weight: 500; font-size: 30px; line-height: 1.38; letter-spacing: .02em; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); text-wrap: balance; transition: font-size .5s; }
-.call-line .small { margin-top: 10px; font-size: 13px; color: var(--call-dim); letter-spacing: .06em; }
-.call-line.old { opacity: .45; }
-.call-line.old .big { font-size: 20px; }
+.call-line .big { font-style: italic; font-weight: 500; font-size: 21px; line-height: 1.45; letter-spacing: .02em; text-shadow: 0 2px 14px rgba(0, 0, 0, .55); text-wrap: pretty; transition: font-size .5s; }
+.call-line .small { margin-top: 4px; font-size: 12px; color: var(--call-dim); letter-spacing: .06em; }
+.call-line.old { opacity: .72; }
+.call-line.old .big { font-size: 17px; }
+.call-line.her { text-align: right; }
 .call-line.her .big { color: #ffe3ea; }
 @keyframes call-in { from { opacity: 0; transform: translateY(6px); } }
 
