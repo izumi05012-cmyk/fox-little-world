@@ -4,7 +4,7 @@ import wangshu from "./assets/chat/wangshu.webp";
 import foxCharm from "./assets/call/fox.webp";
 import otterCharm from "./assets/call/otter.webp";
 import "./call.css";
-import { boothKey, saveBoothKey, openLine, preloadLine } from "./boothLine";
+import { boothKey, saveBoothKey, openLine, preloadLine, opusWorks } from "./boothLine";
 
 // 两套按钮：羲和画的小狐狸、人形的望舒；在右上角切换，记在这台手机上
 const BTN_NAMES = ["accept", "later", "mute", "timer", "send", "hangup"];
@@ -328,6 +328,9 @@ export default function Call({ onBack }) {
     }
     try {
       setHint("正在接通…");
+      // Chrome: Lyra (≈3 kbps). The 小窝 app's WebView can't run Lyra, so it uses Opus.
+      const native = !!window.Capacitor?.isNativePlatform?.();
+      const codec = !self.crossOriginIsolated && (native || sessionStorage.getItem("booth-reloaded")) && (await opusWorks()) ? "opus" : "lyra";
       const l = await openLine(key, {
         onStep: (t) => setHint(t),
         onState: (st) => {
@@ -342,7 +345,7 @@ export default function Call({ onBack }) {
           }
         },
         onCaption: (who, t) => (who === "her" ? say(t, "我听到你说", true) : say(t, "望舒")),
-      });
+      }, codec);
       line.current = l;
       l.muted = muted;
     } catch (err) {

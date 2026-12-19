@@ -49,13 +49,26 @@ export function preloadLine() {
   if (self.crossOriginIsolated && boothKey()) loadLyra().catch(() => {});
 }
 
+// The 小窝 app's WebView can't be cross-origin isolated, so Lyra can't run there. It does
+// have WebCodecs, so there the line uses Opus at ~8 kbps instead (no threads needed).
+export async function opusWorks() {
+  try {
+    if (!("AudioEncoder" in self) || !("AudioDecoder" in self)) return false;
+    const e = await AudioEncoder.isConfigSupported({ codec: "opus", sampleRate: SR, numberOfChannels: 1, bitrate: 8000 });
+    const d = await AudioDecoder.isConfigSupported({ codec: "opus", sampleRate: SR, numberOfChannels: 1 });
+    return !!(e.supported && d.supported);
+  } catch {
+    return false;
+  }
+}
+
 // open(): returns a line object, or throws with a sentence she can read.
 // handlers: onStep(text), onState("waiting"|"connected"|"ended"), onCaption(who, text)
-export async function openLine(key, handlers) {
+export async function openLine(key, handlers, codec = "lyra") {
   const { onStep, onState, onCaption } = handlers;
   if (!key) throw new Error("还没有门票");
-  if (!self.crossOriginIsolated) throw new Error("NEEDS_RELOAD");
-  const lyra = await loadLyra(onStep);
+  if (codec === "lyra" && !self.crossOriginIsolated) throw new Error("NEEDS_RELOAD");
+  const lyra = codec === "lyra" ? await loadLyra(onStep) : null;
   onStep?.("在借麦克风…");
   const ctx = new AudioContext();
   await ctx.resume();
@@ -64,9 +77,33 @@ export async function openLine(key, handlers) {
   const node = new AudioWorkletNode(ctx, "mic16k");
   ctx.createMediaStreamSource(ms).connect(node);
 
-  const line = { muted: false, inCall: false, closed: false, ws: null, stats: { up: 0, down: 0 } };
+  const line = { muted: false, inCall: false, closed: false, ws: null, codec, stats: { up: 0, down: 0 } };
   let seq = 0, pend = [], playAt = 0, wake = null;
   try { wake = await navigator.wakeLock?.request("screen"); } catch { /* fine */ }
+
+  function play(pcm, rate = SR) {
+    const b = ctx.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0);
+    const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+    const now = ctx.currentTime;
+    if (playAt < now + 0.04) playAt = now + 0.15;
+    s.start(playAt); playAt += b.duration; line.stats.down++;
+  }
+  function sendPkt(bytes) {
+    const ws = line.ws;
+    if (!ws || ws.readyState !== 1) return;
+    const pkt = new Uint8Array(6 + bytes.length), dv = new DataView(pkt.buffer);
+    dv.setUint16(0, seq++ & 0xffff); dv.setUint32(2, performance.now() >>> 0); pkt.set(bytes, 6);
+    ws.send(pkt); line.stats.up += pkt.length;
+  }
+
+  // opus (app): one encoder and one decoder for the whole call
+  let oEnc = null, oDec = null, encTs = 0, decTs = 0;
+  if (codec === "opus") {
+    oEnc = new AudioEncoder({ output: (c) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); sendPkt(b); }, error: () => {} });
+    oEnc.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 1, bitrate: 8000, opus: { frameDuration: 40000, useinbandfec: true, packetlossperc: 15 } });
+    oDec = new AudioDecoder({ output: (a) => { const f = new Float32Array(a.numberOfFrames); a.copyTo(f, { planeIndex: 0, format: "f32-planar" }); const rate = a.sampleRate; a.close(); play(f, rate); }, error: () => {} });
+    oDec.configure({ codec: "opus", sampleRate: SR, numberOfChannels: 1 });
+  }
 
   node.port.onmessage = (e) => {
     const ws = line.ws;
@@ -75,17 +112,17 @@ export async function openLine(key, handlers) {
     if (pend.length < 2) return;
     const pcm = new Float32Array(640);
     pcm.set(pend[0], 0); pcm.set(pend[1], 320); pend = [];
-    const enc = lyra.encodeWithLyra(pcm, SR);
-    const pkt = new Uint8Array(6 + enc.length), dv = new DataView(pkt.buffer);
-    dv.setUint16(0, seq++ & 0xffff); dv.setUint32(2, performance.now() >>> 0); pkt.set(enc, 6);
-    ws.send(pkt); line.stats.up += pkt.length;
+    if (lyra) { sendPkt(lyra.encodeWithLyra(pcm, SR)); return; }
+    if (oEnc.state !== "configured") return;
+    oEnc.encode(new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: 640, numberOfChannels: 1, timestamp: encTs, data: pcm }));
+    encTs += 40000;
   };
 
   let opened = false, fails = 0;
   function connect() {
     if (line.closed) return;
     onStep?.("在接电话亭…");
-    const ws = new WebSocket(`${WS}?k=${encodeURIComponent(key)}`);
+    const ws = new WebSocket(`${WS}?k=${encodeURIComponent(key)}${codec === "opus" ? "&c=opus" : ""}`);
     ws.binaryType = "arraybuffer";
     line.ws = ws;
     ws.onopen = () => { opened = true; fails = 0; };
@@ -97,13 +134,11 @@ export async function openLine(key, handlers) {
         return;
       }
       if (!line.inCall) return;
-      const u = new Uint8Array(e.data);
-      const pcm = lyra.decodeWithLyra(u.subarray(6), SR, 640);
-      const b = ctx.createBuffer(1, pcm.length, SR); b.copyToChannel(pcm, 0);
-      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
-      const now = ctx.currentTime;
-      if (playAt < now + 0.04) playAt = now + 0.15;
-      s.start(playAt); playAt += b.duration; line.stats.down++;
+      const u = new Uint8Array(e.data).subarray(6);
+      if (lyra) { play(lyra.decodeWithLyra(u, SR, 640)); return; }
+      if (oDec.state !== "configured") return;
+      oDec.decode(new EncodedAudioChunk({ type: "key", timestamp: decTs, data: u }));
+      decTs += 40000;
     };
     ws.onclose = () => {
       line.inCall = false;
@@ -122,6 +157,7 @@ export async function openLine(key, handlers) {
     try { line.ws?.close(); } catch { /* gone */ }
     ms.getTracks().forEach((t) => t.stop());
     node.disconnect();
+    try { oEnc?.close(); oDec?.close(); } catch { /* closed */ }
     ctx.close();
     try { wake?.release(); } catch { /* fine */ }
   };
