@@ -1,0 +1,6 @@
+# 望舒电话亭: the Lyra codec runs on threads (SharedArrayBuffer), which browsers only allow
+# on cross-origin isolated pages. Only the booth gets these; the rest of 小窝 is unchanged.
+/booth/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
