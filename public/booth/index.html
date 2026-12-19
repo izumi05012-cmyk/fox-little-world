@@ -32,6 +32,17 @@ button:disabled{opacity:.45}
 <p class="sub" style="margin-top:28px;font-size:13px">戴耳机效果最好。页面要一直开在前面，切出去麦克风会停。</p>
 <!-- Lyra codec: google/lyra via neuvideo/lyra-js (Apache-2.0) -->
 </main>
+<script>
+// Render can't send the isolation headers, so a tiny worker for /booth/ adds them; the first
+// visit reloads once after it's installed.
+if (!self.crossOriginIsolated && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./coi-sw.js", { scope: "./" }).then((reg) => {
+    const go = () => { try { if (sessionStorage.getItem("coi-reloaded")) return; sessionStorage.setItem("coi-reloaded", "1"); } catch (e) {} location.reload(); };
+    if (navigator.serviceWorker.controller) go();
+    else navigator.serviceWorker.addEventListener("controllerchange", go);
+  }).catch(() => {});
+}
+</script>
 <script type="module">
 import {encodeWithLyra, decodeWithLyra, isLyraReady} from './lyra_bundle.js';
 const $=id=>document.getElementById(id), SR=16000, KEY=(()=>{const q=new URLSearchParams(location.search).get('k');try{if(q){localStorage.setItem('booth-key',q);history.replaceState(null,'',location.pathname)}return q||localStorage.getItem('booth-key')||''}catch(e){return q||''}})();
