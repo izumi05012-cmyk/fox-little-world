@@ -297,15 +297,10 @@ export default function Call({ onBack }) {
   });
 
   function accept() {
-    // the real line: once she has a ticket for 望舒电话亭, answering walks into the booth
-    try {
-      if (localStorage.getItem("booth-key")) {
-        window.location.href = "/booth/";
-        return;
-      }
-    } catch {
-      // no storage: stay on the pretend call
-    }
+    // the real line: answering walks into 望舒电话亭 (it asks for the ticket once if this
+    // phone or the app doesn't have it yet)
+    window.location.href = "/booth/";
+    return;
     started.current = Date.now();
     setSecs(0);
     setLines([]);

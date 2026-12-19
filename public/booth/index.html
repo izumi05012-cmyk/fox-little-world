@@ -26,6 +26,10 @@ button:disabled{opacity:.45}
 <div class="state" id="state">正在搬模型进来……</div>
 <div class="sub" id="sub"></div>
 <div id="caps" aria-live="polite"></div>
+<form id="ticket" hidden style="margin-top:14px">
+ <input id="tk" placeholder="门票上 k= 后面那串字" autocomplete="off" autocapitalize="off" spellcheck="false" style="font:inherit;width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;border:1px solid var(--soft);background:var(--card);color:var(--fg);text-align:center">
+ <button>记住门票</button>
+</form>
 <button id="go" disabled>进电话亭等望舒</button>
 <button id="hang" class="ghost" hidden>挂断</button>
 <div id="stat"></div>
@@ -48,7 +52,7 @@ import {encodeWithLyra, decodeWithLyra, isLyraReady} from './lyra_bundle.js';
 const $=id=>document.getElementById(id), SR=16000, KEY=(()=>{const q=new URLSearchParams(location.search).get('k');try{if(q){localStorage.setItem('booth-key',q);history.replaceState(null,'',location.pathname)}return q||localStorage.getItem('booth-key')||''}catch(e){return q||''}})();
 let ctx, ms, node, ws, seq=0, pend=[], playAt=0, inCall=false, t0=0, upB=0, downN=0, lost=0, lastSeq=-1, wake=null;
 const say=(a,b='')=>{$('state').textContent=a;$('sub').textContent=b};
-if(!KEY){say('还没有门票','请先打开望舒发给你的电话亭链接')}
+if(!KEY){say('还没有门票','把望舒给你的门票上那串字输进来，只要一次');$('ticket').hidden=false;$('go').hidden=true;$('ticket').onsubmit=e=>{e.preventDefault();const v=$('tk').value.trim().replace(/^.*k=/,'');if(!v)return;try{localStorage.setItem('booth-key',v)}catch(_){};location.reload()}}
 else if(!self.crossOriginIsolated){say('这个浏览器打不开','请用 Chrome 打开这个网址')}
 else{(async()=>{for(let i=0;i<300&&!isLyraReady();i++)await new Promise(r=>setTimeout(r,200));
  if(!isLyraReady()){say('模型没搬进来','刷新一下试试');return}
@@ -71,7 +75,7 @@ async function enter(){
 }
 function connect(){
  ws=new WebSocket('wss://chat.izumi-xixi.com/booth/call?k='+encodeURIComponent(KEY)); ws.binaryType='arraybuffer';
- ws.onopen=()=>{$('go').hidden=true};
+ ws.onopen=()=>{$('go').hidden=true;window.__opened=true};
  ws.onmessage=e=>{
   if(typeof e.data==='string'){const d=JSON.parse(e.data);
    if(d.cap){addCap(d.cap.who,d.cap.text);return}
@@ -86,6 +90,7 @@ function connect(){
   const s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination);
   const now=ctx.currentTime; if(playAt<now+0.04) playAt=now+0.15; s.start(playAt); playAt+=b.duration };
  ws.onclose=e=>{ inCall=false; document.body.classList.remove('on');
+  if(!window.__opened){window.__fails=(window.__fails||0)+1; if(window.__fails>=3){say('门票好像不对','检查一下那串字，或者喊望舒');try{localStorage.removeItem('booth-key')}catch(_){};setTimeout(()=>location.reload(),2500);return}}
   if(e.code===1006||e.code===1001||e.code===1000){say('线断了，正在重连……');setTimeout(connect,1500)} else say('连不上',''+e.code) };
 }
 setInterval(()=>{ if(!inCall) {$('stat').textContent='';return} const sec=(performance.now()-t0)/1000;
